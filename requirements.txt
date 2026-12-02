@@ -1,0 +1,13 @@
+numpy
+scipy
+scikit-learn
+opencv-python
+scikit-image
+PyWavelets
+pytesseract
+Pillow
+pandas
+matplotlib
+joblib
+flask
+# system: tesseract-ocr (Tesseract 5)

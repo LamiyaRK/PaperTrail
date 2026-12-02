@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PaperTrail</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2230;--mut:#667085;--line:#e4e7ec;--acc:#0f766e;--accbg:#e6f4f2;--bad:#b42318;--badbg:#fdeceb;--ok:#067647;--okbg:#e7f6ee}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#171c23;--ink:#e8ebf0;--mut:#98a2b3;--line:#272e38;--acc:#2dd4bf;--accbg:#12332f;--bad:#f97066;--badbg:#3a1714;--ok:#47cd89;--okbg:#10301f}}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:18px 24px;display:flex;align-items:baseline;gap:14px;border-bottom:1px solid var(--line);background:var(--card)}
+h1{margin:0;font-size:20px}h1 b{color:var(--acc)}header span{color:var(--mut);font-size:13px}
+main{max-width:1180px;margin:22px auto;padding:0 18px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{margin:0 0 10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+#drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:34px 16px;text-align:center;color:var(--mut);cursor:pointer;transition:.15s}
+#drop.on,#drop:hover{border-color:var(--acc);background:var(--accbg);color:var(--ink)}#drop b{color:var(--ink)}
+.tabs{display:flex;gap:6px;margin:14px 0 10px;flex-wrap:wrap}.tab{border:1px solid var(--line);background:none;color:var(--mut);padding:6px 12px;border-radius:999px;font:inherit;cursor:pointer}
+.tab.on{background:var(--accbg);color:var(--acc);border-color:var(--acc);font-weight:600}
+.view{display:none}.view.on{display:block}
+.cmp{position:relative;overflow:hidden;border-radius:8px;border:1px solid var(--line);background:#888;line-height:0}
+.cmp img{width:100%;display:block}.cmp .top{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}
+.cmp .bar{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--acc);box-shadow:0 0 0 1px #fff8}
+.tag{position:absolute;top:8px;padding:2px 8px;border-radius:6px;font-size:12px;background:#000a;color:#fff;line-height:1.4}
+input[type=range]{width:100%;margin:10px 0 0;accent-color:var(--acc);height:20px}
+img.full{width:100%;border-radius:8px;border:1px solid var(--line);display:block}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.chip{background:var(--accbg);color:var(--acc);padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.chip.bad{background:var(--badbg);color:var(--bad)}.chip.ok{background:var(--okbg);color:var(--ok)}
+pre{white-space:pre-wrap;margin:0;font-family:inherit;font-size:15px;line-height:1.7;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:300px;overflow:auto}
+button.act,a.act{display:inline-block;background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+@media(prefers-color-scheme:dark){button.act,a.act{color:#07201d}}
+button.sec{background:none;color:var(--ink);border:1px solid var(--line)}
+input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:flex;gap:8px}.hit{padding:8px 0;border-top:1px solid var(--line)}.hit small{color:var(--mut)}
+#busy{display:none;align-items:center;gap:10px;margin-top:12px;color:var(--mut)}#busy.on{display:flex}
+.spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+.muted{color:var(--mut);font-size:13px}.empty{padding:24px;text-align:center;color:var(--mut)}
+</style></head><body>
+<header><h1>Paper<b>Trail</b></h1><span>Restore, read, verify and archive degraded documents</span></header>
+<main>
+<section class="card"><h2>Document</h2>
+<label id="drop"><input id="file" type="file" accept="image/*" hidden><b>Drop a photo or scan here</b><br>or click to choose · JPG / PNG<br><span class="muted">Processing takes ~40 s per page on a CPU</span></label>
+<div id="busy"><div class="spin"></div><span id="busytxt">Processing…</span></div>
+<div class="tabs" id="tabs"><button class="tab on" data-v="restore">Before / after</button><button class="tab" data-v="ink">Ink layer</button><button class="tab" data-v="tamper">Copy-move check</button><button class="tab" data-v="verify">Verify archived file</button></div>
+<div class="view on" id="v-restore"><div class="empty" id="e1">Upload a document to see the restoration.</div>
+<div id="cmpwrap" hidden><div class="cmp" id="cmp"><img id="imgA" alt="original"><div class="top" id="top"><img id="imgB" alt="restored"></div><div class="bar" id="bar"></div><span class="tag" style="left:8px">Restored</span><span class="tag" style="right:8px">Original</span></div>
+<input type="range" id="rng" min="0" max="100" value="50"></div></div>
+<div class="view" id="v-ink"><div class="empty" id="e2">The ink mask appears after processing.</div><img class="full" id="imgInk" hidden alt="ink"></div>
+<div class="view" id="v-tamper"><div class="empty" id="e3">The suspicion map appears after processing.</div><img class="full" id="imgSus" hidden alt="suspicion">
+<p class="muted">Blind copy-move detection only. It can miss small or handwritten copies and can false-alarm on repeated structure. Treat flags as leads, not proof.</p></div>
+<div class="view" id="v-verify"><p class="muted">Upload a watermarked PNG downloaded from PaperTrail (lossless only; JPEG breaks the watermark). Every edited 16×16 block is highlighted.</p>
+<input type="file" id="vfile" accept="image/png"><div id="vres" style="margin-top:12px"></div></div>
+</section>
+<aside style="display:grid;gap:18px;align-content:start">
+<section class="card"><h2>Results</h2><div id="chips" class="chips"><span class="muted">Nothing processed yet.</span></div>
+<h2 style="margin-top:6px">Recognised text (Bangla + English)</h2><pre id="ocr">—</pre>
+<div class="row" style="margin-top:10px"><button class="act sec" id="copy">Copy text</button><a class="act" id="dl" hidden>Download watermarked PNG</a></div></section>
+<section class="card"><h2>Search archive</h2><div class="row"><input type="text" id="q" placeholder="বাংলা বা English…"><button class="act" id="go">Search</button></div><div id="hits" style="margin-top:8px"></div></section>
+</aside></main>
+<script>
+const $=id=>document.getElementById(id),src=k=>'data:image/png;base64,'+k;
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t.dataset.v))});
+const drop=$('drop');['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('on')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('on')}));
+drop.addEventListener('drop',e=>run(e.dataTransfer.files[0]));$('file').onchange=e=>run(e.target.files[0]);
+$('rng').oninput=e=>{const v=e.target.value;$('top').style.clipPath=`inset(0 ${100-v}% 0 0)`;$('bar').style.left=v+'%'};
+async function run(f){if(!f)return;const t0=Date.now(),fd=new FormData();fd.append('file',f);$('busy').classList.add('on');
+const tick=setInterval(()=>$('busytxt').textContent=`Processing… ${Math.round((Date.now()-t0)/1000)} s`,500);
+try{const r=await fetch('/process',{method:'POST',body:fd});if(!r.ok){let m=r.statusText;try{m=(await r.json()).error||m}catch(_){}throw new Error(m||('HTTP '+r.status))};show(await r.json())}
+catch(e){$('chips').innerHTML=`<span class="chip bad">Failed: ${e.message}</span>`}finally{clearInterval(tick);$('busy').classList.remove('on')}}
+function show(j){$('imgA').src=src(j.images.input);$('imgB').src=src(j.images.restored);$('cmpwrap').hidden=false;$('e1').hidden=true;
+$('imgInk').src=src(j.images.ink);$('imgInk').hidden=false;$('e2').hidden=true;$('imgSus').src=src(j.images.suspicion);$('imgSus').hidden=false;$('e3').hidden=true;
+const fl=j.regions.length;$('chips').innerHTML=`<span class="chip">${j.seconds.toFixed(0)} s</span><span class="chip">Skew ${j.skew.toFixed(1)}°</span><span class="chip">Archive ${j.archive_kb.toFixed(0)} KB (${j.ratio.toFixed(0)}× smaller)</span><span class="chip ${fl?'bad':'ok'}">${fl?fl+' region(s) flagged':'No copy-move flags'}</span>`;
+$('ocr').textContent=j.text||'(no text found)';const d=$('dl');d.href='/download/'+j.id;d.download=j.id+'_watermarked.png';d.hidden=false}
+$('copy').onclick=()=>navigator.clipboard.writeText($('ocr').textContent);
+async function search(){const q=$('q').value.trim();if(!q)return;const h=await (await fetch('/search?q='+encodeURIComponent(q))).json();
+$('hits').innerHTML=h.length?h.map(x=>`<div class="hit"><b>${x[0]}</b><br><small>${x[1]}</small></div>`).join(''):'<span class="muted">No matches.</span>'}
+$('go').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')search()};
+$('vfile').onchange=async e=>{const fd=new FormData();fd.append('file',e.target.files[0]);$('vres').textContent='Checking…';
+const j=await (await fetch('/verify',{method:'POST',body:fd})).json();
+$('vres').innerHTML=`<span class="chip ${j.tampered_blocks?'bad':'ok'}">${j.tampered_blocks?j.tampered_blocks+' of '+j.total_blocks+' blocks modified':'Intact: all blocks verify'}</span><img class="full" style="margin-top:10px" src="${src(j.overlay)}" alt="verification">`};
+</script></body></html>

@@ -1,0 +1,7 @@
+condition,mean,median,std
+"Clean render, Tesseract page mode (upper bound)",0.0089,0.0048,0.0074
+"PaperTrail restored, line-wise OCR",0.0158,0.0128,0.01
+"Naive grayscale+Otsu, Tesseract page mode",0.0489,0.0292,0.0454
+"Raw photo, Tesseract page mode",0.0501,0.0245,0.0506
+"PaperTrail restored, Tesseract page mode",0.0583,0.0572,0.0457
+"Raw photo, line-wise OCR",0.9985,0.9987,0.0012

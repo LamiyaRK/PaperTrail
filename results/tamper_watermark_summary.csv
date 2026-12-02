@@ -1,0 +1,7 @@
+forgery,images,detection_rate,block_recall,block_precision
+Copy-move (exact),8,1.0,1.0,1.0
+Copy-move (noise+gain),8,1.0,1.0,1.0
+Re-inked (dE=15),8,1.0,1.0,1.0
+Re-inked (dE=6),8,1.0,1.0,1.0
+Splice (colour-matched),8,1.0,1.0,1.0
+Splice (foreign scan),8,1.0,1.0,1.0

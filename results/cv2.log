@@ -1,0 +1,20 @@
+fold 2: trained on 24 imgs in 382s
+2014_02 {'Otsu': np.float64(86.3), 'Niblack': np.float64(49.8), 'Sauvola': np.float64(89.3), 'Adaptive Gaussian': np.float64(90.5), 'Background-norm + Otsu': np.float64(86.3)}
+2014_07 {'Otsu': np.float64(84.2), 'Niblack': np.float64(58.8), 'Sauvola': np.float64(90.8), 'Adaptive Gaussian': np.float64(80.6), 'Background-norm + Otsu': np.float64(91.1)}
+2016_02 {'Otsu': np.float64(80.0), 'Niblack': np.float64(14.0), 'Sauvola': np.float64(85.5), 'Adaptive Gaussian': np.float64(55.0), 'Background-norm + Otsu': np.float64(79.6)}
+2016_07 {'Otsu': np.float64(79.1), 'Niblack': np.float64(59.3), 'Sauvola': np.float64(82.9), 'Adaptive Gaussian': np.float64(84.8), 'Background-norm + Otsu': np.float64(79.0)}
+2018_02 {'Otsu': np.float64(15.8), 'Niblack': np.float64(23.4), 'Sauvola': np.float64(58.4), 'Adaptive Gaussian': np.float64(54.0), 'Background-norm + Otsu': np.float64(53.8)}
+2018_07 {'Otsu': np.float64(57.2), 'Niblack': np.float64(21.0), 'Sauvola': np.float64(78.3), 'Adaptive Gaussian': np.float64(82.0), 'Background-norm + Otsu': np.float64(76.2)}
+fold 3: trained on 24 imgs in 372s
+2014_03 {'Otsu': np.float64(97.4), 'Niblack': np.float64(53.0), 'Sauvola': np.float64(97.8), 'Adaptive Gaussian': np.float64(95.1), 'Background-norm + Otsu': np.float64(97.5)}
+2014_08 {'Otsu': np.float64(93.2), 'Niblack': np.float64(18.7), 'Sauvola': np.float64(93.9), 'Adaptive Gaussian': np.float64(73.1), 'Background-norm + Otsu': np.float64(93.1)}
+2016_03 {'Otsu': np.float64(94.7), 'Niblack': np.float64(32.9), 'Sauvola': np.float64(79.9), 'Adaptive Gaussian': np.float64(60.4), 'Background-norm + Otsu': np.float64(94.7)}
+2016_08 {'Otsu': np.float64(75.4), 'Niblack': np.float64(59.3), 'Sauvola': np.float64(68.9), 'Adaptive Gaussian': np.float64(75.9), 'Background-norm + Otsu': np.float64(81.5)}
+2018_03 {'Otsu': np.float64(83.5), 'Niblack': np.float64(78.3), 'Sauvola': np.float64(85.0), 'Adaptive Gaussian': np.float64(83.5), 'Background-norm + Otsu': np.float64(84.0)}
+2018_08 {'Otsu': np.float64(81.1), 'Niblack': np.float64(57.3), 'Sauvola': np.float64(82.9), 'Adaptive Gaussian': np.float64(74.3), 'Background-norm + Otsu': np.float64(85.1)}
+fold 4: trained on 24 imgs in 405s
+2014_04 {'Otsu': np.float64(94.2), 'Niblack': np.float64(76.5), 'Sauvola': np.float64(93.4), 'Adaptive Gaussian': np.float64(91.7), 'Background-norm + Otsu': np.float64(94.1)}
+2014_09 {'Otsu': np.float64(92.2), 'Niblack': np.float64(58.9), 'Sauvola': np.float64(93.6), 'Adaptive Gaussian': np.float64(81.5), 'Background-norm + Otsu': np.float64(93.3)}
+2016_04 {'Otsu': np.float64(85.9), 'Niblack': np.float64(35.9), 'Sauvola': np.float64(91.6), 'Adaptive Gaussian': np.float64(80.6), 'Background-norm + Otsu': np.float64(86.8)}
+2016_09 {'Otsu': np.float64(90.5), 'Niblack': np.float64(64.1), 'Sauvola': np.float64(90.8), 'Adaptive Gaussian': np.float64(82.1), 'Background-norm + Otsu': np.float64(92.6)}
+2018_04 {'Otsu': np.float64(24.0), 'Niblack': np.float64(17.8), 'Sauvola': np.float64(44.7), 'Adaptive Gaussian': np.float64(35.9), 'Background-norm + Otsu': np.float64(52.2)}

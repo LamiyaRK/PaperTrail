@@ -1,0 +1,3 @@
+forgery,images,detection_rate,pixel_AUC,pixel_F1
+Copy-move (exact),8,1.0,0.9,61.215
+Copy-move (noise+gain),8,1.0,0.913,60.937
