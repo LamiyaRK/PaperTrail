@@ -51,11 +51,11 @@ input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--line);border
 <aside style="display:grid;gap:18px;align-content:start">
 <section class="card"><h2>Results</h2><div id="chips" class="chips"><span class="muted">Nothing processed yet.</span></div>
 <h2 style="margin-top:6px">Recognised text (Bangla + English)</h2><pre id="ocr">—</pre>
-<div class="row" style="margin-top:10px"><button class="act sec" id="copy">Copy text</button><a class="act" id="dl" hidden>Download watermarked PNG</a></div></section>
+<div class="row" style="margin-top:10px"><button class="act sec" id="copy">Copy text</button><a class="act" id="dl" hidden>Download watermarked PNG</a><a class="act sec" id="dlpdf" hidden>Searchable PDF</a><a class="act sec" id="dlbun" hidden>Signed bundle</a></div><div class="muted" id="legend" hidden style="margin-top:6px"><span style="color:#d97706">Orange lines</span> = low OCR confidence, please check.</div></section>
 <section class="card"><h2>Search archive</h2><div class="row"><input type="text" id="q" placeholder="বাংলা বা English…"><button class="act" id="go">Search</button></div><div id="hits" style="margin-top:8px"></div></section>
 </aside></main>
 <script>
-const $=id=>document.getElementById(id),src=k=>'data:image/png;base64,'+k;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),$=id=>document.getElementById(id),src=k=>'data:image/png;base64,'+k;
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t.dataset.v))});
 const drop=$('drop');['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('on')}));
 ['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('on')}));
@@ -64,14 +64,14 @@ $('rng').oninput=e=>{const v=e.target.value;$('top').style.clipPath=`inset(0 ${1
 async function run(f){if(!f)return;const t0=Date.now(),fd=new FormData();fd.append('file',f);$('busy').classList.add('on');
 const tick=setInterval(()=>$('busytxt').textContent=`Processing… ${Math.round((Date.now()-t0)/1000)} s`,500);
 try{const r=await fetch('/process',{method:'POST',body:fd});if(!r.ok){let m=r.statusText;try{m=(await r.json()).error||m}catch(_){}throw new Error(m||('HTTP '+r.status))};show(await r.json())}
-catch(e){$('chips').innerHTML=`<span class="chip bad">Failed: ${e.message}</span>`}finally{clearInterval(tick);$('busy').classList.remove('on')}}
+catch(e){$('chips').innerHTML=`<span class="chip bad">Failed: ${esc(e.message)}</span>`}finally{clearInterval(tick);$('busy').classList.remove('on')}}
 function show(j){$('imgA').src=src(j.images.input);$('imgB').src=src(j.images.restored);$('cmpwrap').hidden=false;$('e1').hidden=true;
 $('imgInk').src=src(j.images.ink);$('imgInk').hidden=false;$('e2').hidden=true;$('imgSus').src=src(j.images.suspicion);$('imgSus').hidden=false;$('e3').hidden=true;
 const fl=j.regions.length;$('chips').innerHTML=`<span class="chip">${j.seconds.toFixed(0)} s</span><span class="chip">Skew ${j.skew.toFixed(1)}°</span><span class="chip">Archive ${j.archive_kb.toFixed(0)} KB (${j.ratio.toFixed(0)}× smaller)</span><span class="chip ${fl?'bad':'ok'}">${fl?fl+' region(s) flagged':'No copy-move flags'}</span>`;
-$('ocr').textContent=j.text||'(no text found)';const d=$('dl');d.href='/download/'+j.id;d.download=j.id+'_watermarked.png';d.hidden=false}
+$('ocr').innerHTML=(j.lines&&j.lines.length)?j.lines.map(l=>l.low_conf?`<span style="color:#d97706" title="confidence ${l.conf==null?'?':l.conf.toFixed(0)}">${esc(l.text)}</span>`:esc(l.text)).join('\n'):esc(j.text||'(no text found)');$('legend').hidden=!(j.lines||[]).some(l=>l.low_conf);const p1=$('dlpdf'),p2=$('dlbun');p1.href='/pdf/'+j.id;p2.href='/bundle/'+j.id;p1.hidden=false;p2.hidden=false;const d=$('dl');d.href='/download/'+j.id;d.download=j.id+'_watermarked.png';d.hidden=false}
 $('copy').onclick=()=>navigator.clipboard.writeText($('ocr').textContent);
 async function search(){const q=$('q').value.trim();if(!q)return;const h=await (await fetch('/search?q='+encodeURIComponent(q))).json();
-$('hits').innerHTML=h.length?h.map(x=>`<div class="hit"><b>${x[0]}</b><br><small>${x[1]}</small></div>`).join(''):'<span class="muted">No matches.</span>'}
+$('hits').innerHTML=h.length?h.map(x=>`<div class="hit"><b>${esc(x[0])}</b><br><small>${esc(x[1])}</small></div>`).join(''):'<span class="muted">No matches.</span>'}
 $('go').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')search()};
 $('vfile').onchange=async e=>{const fd=new FormData();fd.append('file',e.target.files[0]);$('vres').textContent='Checking…';
 const j=await (await fetch('/verify',{method:'POST',body:fd})).json();

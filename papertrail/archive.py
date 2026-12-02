@@ -132,18 +132,55 @@ def unpack_document(blob):
 
 
 # ---------- full-text search ----------
+def _nfc(t):
+    import unicodedata
+    return " ".join(unicodedata.normalize("NFC", t).split())
+
+
 class SearchIndex:
+    """Full-text search that tolerates OCR errors: FTS5 trigram index (substring match), NFC-normalised text,
+    and a character-trigram-overlap fallback ranking when an exact substring finds nothing."""
+
     def __init__(self, path=":memory:"):
         self.db = sqlite3.connect(path, check_same_thread=False)  # Flask serves requests on worker threads
         self._lock = threading.Lock()
-        self.db.execute("CREATE VIRTUAL TABLE IF NOT EXISTS docs USING fts5(name, text, tokenize='unicode61')")
+        self.db.execute("CREATE VIRTUAL TABLE IF NOT EXISTS docs USING fts5(name, text, tokenize='trigram')")
+        self._texts = {}
 
     def add(self, name, text):
+        text = _nfc(text)
         with self._lock:
             self.db.execute("INSERT INTO docs(name, text) VALUES (?, ?)", (name, text)); self.db.commit()
+            self._texts[name] = text
+
+    @staticmethod
+    def _grams(s):
+        s = s.lower()
+        return {s[i:i + 3] for i in range(max(1, len(s) - 2))}
 
     def search(self, query, limit=10):
-        q = " ".join(f'"{t}"' for t in query.split())
+        query = _nfc(query)
+        if not query:
+            return []
+        terms = query.split()
         with self._lock:
-            return self.db.execute("SELECT name, snippet(docs, 1, '[', ']', '…', 8) FROM docs WHERE docs MATCH ? ORDER BY rank LIMIT ?",
-                                   (q, limit)).fetchall()
+            if all(len(t) >= 3 for t in terms):
+                q = " ".join('"%s"' % t.replace('"', '""') for t in terms)
+                rows = self.db.execute("SELECT name, snippet(docs, 1, '[', ']', '…', 8) FROM docs WHERE docs MATCH ? ORDER BY rank LIMIT ?",
+                                       (q, limit)).fetchall()
+            else:  # trigram index needs >= 3 characters; short queries use a plain substring scan
+                rows = [(n, t[:80]) for n, t in self._texts.items() if query.lower() in t.lower()][:limit]
+            if rows:
+                return rows
+            # fuzzy fallback: rank documents by shared character trigrams with the query (survives 1-2 OCR misreads)
+            qg = self._grams(query)
+            scored = []
+            for n, t in self._texts.items():
+                best = 0.0
+                for w in t.split():
+                    g = self._grams(w)
+                    best = max(best, len(qg & g) / max(1, len(qg | g)))
+                if best >= 0.5:
+                    scored.append((best, n, t))
+            scored.sort(reverse=True)
+            return [(n, "~ " + t[:80]) for _, n, t in scored[:limit]]

@@ -14,14 +14,15 @@ WATERMARK_KEY = os.environ.get("PAPERTRAIL_KEY", "change-me").encode()
 
 
 class PaperTrail:
-    def __init__(self, model_path=MODEL_PATH, threshold=0.8):
+    def __init__(self, model_path=MODEL_PATH, threshold=0.8, gate=0.9):
         self.threshold = threshold
+        self.gate = gate  # skip clearly-paper pixels in the classifier (speed); None = classify every pixel
         self.model = joblib.load(model_path) if os.path.exists(model_path) else None
 
     def binarise(self, bgr):
         if self.model is None:  # fall back to classical method if no trained model is present
             return otsu(bgr)
-        return self.model.predict(bgr)
+        return self.model.predict(bgr, gate=self.gate)
 
     def process(self, img_bgr, run_ocr=True, run_tamper=True):
         t0 = time.time()
@@ -31,7 +32,9 @@ class PaperTrail:
         ink = self.binarise(colour_page)
         res = {"stages": st, "restored": gray, "ink_mask": ink}
         if run_ocr:
-            res["text"] = ocr.ocr_lines(gray)
+            lines = ocr.ocr_lines_detailed(gray, ink=ink)
+            res["lines"] = lines  # per-line text + confidence, low_conf lines should be highlighted in the UI
+            res["text"] = "\n".join(l["text"] for l in lines)
         if run_tamper:
             heat, maps, regions = tamper.analyse(colour_page)
             res.update(heat=heat, tamper_maps=maps, regions=regions)
