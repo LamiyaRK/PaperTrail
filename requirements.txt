@@ -5,9 +5,11 @@ opencv-python
 scikit-image
 PyWavelets
 pytesseract
+easyocr
 Pillow
 pandas
 matplotlib
 joblib
 flask
 # system: tesseract-ocr (Tesseract 5)
+python-docx

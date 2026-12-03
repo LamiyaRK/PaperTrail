@@ -32,16 +32,25 @@ input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--line);border
 #busy{display:none;align-items:center;gap:10px;margin-top:12px;color:var(--mut)}#busy.on{display:flex}
 .spin{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
 .muted{color:var(--mut);font-size:13px}.empty{padding:24px;text-align:center;color:var(--mut)}
+.stepper{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}.sn{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.sn.on{background:var(--acc);color:#fff;border-color:var(--acc)}.sn.done{border-color:var(--acc);color:var(--acc)}@media(prefers-color-scheme:dark){.sn.on{color:#07201d}}
+.sbox{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}.sbox h3{margin:0 0 4px;font-size:16px}.sbox p{margin:0 0 10px;color:var(--mut);font-size:13.5px}
+.sbox img{width:100%;border-radius:8px;border:1px solid var(--line);display:block;background:#fff}.sctl{display:flex;gap:8px;align-items:center;margin:12px 0 0;flex-wrap:wrap}.sctl .muted{margin-left:auto}
+.fade{animation:f .35s ease}@keyframes f{from{opacity:.2}to{opacity:1}}
 </style></head><body>
 <header><h1>Paper<b>Trail</b></h1><span>Restore, read, verify and archive degraded documents</span></header>
 <main>
 <section class="card"><h2>Document</h2>
 <label id="drop"><input id="file" type="file" accept="image/*" hidden><b>Drop a photo or scan here</b><br>or click to choose · JPG / PNG<br><span class="muted">Processing takes ~40 s per page on a CPU</span></label>
 <div id="busy"><div class="spin"></div><span id="busytxt">Processing…</span></div>
-<div class="tabs" id="tabs"><button class="tab on" data-v="restore">Before / after</button><button class="tab" data-v="ink">Ink layer</button><button class="tab" data-v="tamper">Copy-move check</button><button class="tab" data-v="verify">Verify archived file</button></div>
+<div class="tabs" id="tabs"><button class="tab on" data-v="restore">Before / after</button><button class="tab" data-v="steps">Processing steps</button><button class="tab" data-v="ink">Ink layer</button><button class="tab" data-v="tamper">Copy-move check</button><button class="tab" data-v="verify">Verify archived file</button></div>
 <div class="view on" id="v-restore"><div class="empty" id="e1">Upload a document to see the restoration.</div>
 <div id="cmpwrap" hidden><div class="cmp" id="cmp"><img id="imgA" alt="original"><div class="top" id="top"><img id="imgB" alt="restored"></div><div class="bar" id="bar"></div><span class="tag" style="left:8px">Restored</span><span class="tag" style="right:8px">Original</span></div>
 <input type="range" id="rng" min="0" max="100" value="50"></div></div>
+<div class="view" id="v-steps"><div class="empty" id="e0">Process a document first, then open its step-by-step pipeline here.</div>
+<div id="stepsbox" hidden><button class="act" id="showsteps">Show processing steps</button><span class="muted" id="stepsmsg" style="margin-left:10px"></span>
+<div id="stepui" hidden style="margin-top:12px"><div class="stepper" id="stepper"></div><div class="sbox"><h3 id="stitle"></h3><p id="smethod"></p><img id="simg" alt="step"></div>
+<div class="sctl"><button class="act sec" id="sprev">◀ Back</button><button class="act sec" id="snext">Next ▶</button><button class="act" id="splay">▶ Play</button><span class="muted" id="scount"></span></div></div></div></div>
 <div class="view" id="v-ink"><div class="empty" id="e2">The ink mask appears after processing.</div><img class="full" id="imgInk" hidden alt="ink"></div>
 <div class="view" id="v-tamper"><div class="empty" id="e3">The suspicion map appears after processing.</div><img class="full" id="imgSus" hidden alt="suspicion">
 <p class="muted">Blind copy-move detection only. It can miss small or handwritten copies and can false-alarm on repeated structure. Treat flags as leads, not proof.</p></div>
@@ -51,7 +60,7 @@ input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--line);border
 <aside style="display:grid;gap:18px;align-content:start">
 <section class="card"><h2>Results</h2><div id="chips" class="chips"><span class="muted">Nothing processed yet.</span></div>
 <h2 style="margin-top:6px">Recognised text (Bangla + English)</h2><pre id="ocr">—</pre>
-<div class="row" style="margin-top:10px"><button class="act sec" id="copy">Copy text</button><a class="act" id="dl" hidden>Download watermarked PNG</a><a class="act sec" id="dlpdf" hidden>Searchable PDF</a><a class="act sec" id="dlbun" hidden>Signed bundle</a></div><div class="muted" id="legend" hidden style="margin-top:6px"><span style="color:#d97706">Orange lines</span> = low OCR confidence, please check.</div></section>
+<div class="row" style="margin-top:10px"><button class="act sec" id="copy">Copy text</button><a class="act" id="dl" hidden>Download watermarked PNG</a><a class="act" id="dldocx" hidden>Word document (.docx)</a><a class="act sec" id="dlpdf" hidden>Searchable PDF</a><a class="act sec" id="dlbun" hidden>Signed bundle</a></div><div class="muted" id="legend" hidden style="margin-top:6px"><span style="color:#d97706">Orange lines</span> = low OCR confidence, please check.</div></section>
 <section class="card"><h2>Search archive</h2><div class="row"><input type="text" id="q" placeholder="বাংলা বা English…"><button class="act" id="go">Search</button></div><div id="hits" style="margin-top:8px"></div></section>
 </aside></main>
 <script>
@@ -65,10 +74,10 @@ async function run(f){if(!f)return;const t0=Date.now(),fd=new FormData();fd.appe
 const tick=setInterval(()=>$('busytxt').textContent=`Processing… ${Math.round((Date.now()-t0)/1000)} s`,500);
 try{const r=await fetch('/process',{method:'POST',body:fd});if(!r.ok){let m=r.statusText;try{m=(await r.json()).error||m}catch(_){}throw new Error(m||('HTTP '+r.status))};show(await r.json())}
 catch(e){$('chips').innerHTML=`<span class="chip bad">Failed: ${esc(e.message)}</span>`}finally{clearInterval(tick);$('busy').classList.remove('on')}}
-function show(j){$('imgA').src=src(j.images.input);$('imgB').src=src(j.images.restored);$('cmpwrap').hidden=false;$('e1').hidden=true;
+function show(j){SID=j.id;STEPS=[];stepStop();$('stepui').hidden=true;$('stepsbox').hidden=false;$('e0').hidden=true;$('showsteps').textContent='Show processing steps';$('stepsmsg').textContent='';$('imgA').src=src(j.images.input);$('imgB').src=src(j.images.restored);$('cmpwrap').hidden=false;$('e1').hidden=true;
 $('imgInk').src=src(j.images.ink);$('imgInk').hidden=false;$('e2').hidden=true;$('imgSus').src=src(j.images.suspicion);$('imgSus').hidden=false;$('e3').hidden=true;
 const fl=j.regions.length;$('chips').innerHTML=`<span class="chip">${j.seconds.toFixed(0)} s</span><span class="chip">Skew ${j.skew.toFixed(1)}°</span><span class="chip">Archive ${j.archive_kb.toFixed(0)} KB (${j.ratio.toFixed(0)}× smaller)</span><span class="chip ${fl?'bad':'ok'}">${fl?fl+' region(s) flagged':'No copy-move flags'}</span>`;
-$('ocr').innerHTML=(j.lines&&j.lines.length)?j.lines.map(l=>l.low_conf?`<span style="color:#d97706" title="confidence ${l.conf==null?'?':l.conf.toFixed(0)}">${esc(l.text)}</span>`:esc(l.text)).join('\n'):esc(j.text||'(no text found)');$('legend').hidden=!(j.lines||[]).some(l=>l.low_conf);const p1=$('dlpdf'),p2=$('dlbun');p1.href='/pdf/'+j.id;p2.href='/bundle/'+j.id;p1.hidden=false;p2.hidden=false;const d=$('dl');d.href='/download/'+j.id;d.download=j.id+'_watermarked.png';d.hidden=false}
+$('ocr').innerHTML=(j.lines&&j.lines.length)?j.lines.map(l=>l.low_conf?`<span style="color:#d97706" title="confidence ${l.conf==null?'?':l.conf.toFixed(0)}">${esc(l.text)}</span>`:esc(l.text)).join('\n'):esc(j.text||'(no text found)');$('legend').hidden=!(j.lines||[]).some(l=>l.low_conf);const p1=$('dlpdf'),p2=$('dlbun');const dx=$('dldocx');dx.href='/docx/'+j.id;dx.download=j.id+'.docx';dx.hidden=false;p1.href='/pdf/'+j.id;p2.href='/bundle/'+j.id;p1.hidden=false;p2.hidden=false;const d=$('dl');d.href='/download/'+j.id;d.download=j.id+'_watermarked.png';d.hidden=false}
 $('copy').onclick=()=>navigator.clipboard.writeText($('ocr').textContent);
 async function search(){const q=$('q').value.trim();if(!q)return;const h=await (await fetch('/search?q='+encodeURIComponent(q))).json();
 $('hits').innerHTML=h.length?h.map(x=>`<div class="hit"><b>${esc(x[0])}</b><br><small>${esc(x[1])}</small></div>`).join(''):'<span class="muted">No matches.</span>'}
@@ -76,4 +85,16 @@ $('go').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')search()};
 $('vfile').onchange=async e=>{const fd=new FormData();fd.append('file',e.target.files[0]);$('vres').textContent='Checking…';
 const j=await (await fetch('/verify',{method:'POST',body:fd})).json();
 $('vres').innerHTML=`<span class="chip ${j.tampered_blocks?'bad':'ok'}">${j.tampered_blocks?j.tampered_blocks+' of '+j.total_blocks+' blocks modified':'Intact: all blocks verify'}</span><img class="full" style="margin-top:10px" src="${src(j.overlay)}" alt="verification">`};
+
+let STEPS=[],SI=0,SPLAY=null,SID=null;
+function stepGo(i){if(!STEPS.length)return;SI=Math.max(0,Math.min(STEPS.length-1,i));const st=STEPS[SI];$('stitle').textContent=(SI+1)+'. '+st.title;$('smethod').textContent=st.method;const im=$('simg');im.classList.remove('fade');void im.offsetWidth;im.src=src(st.image);im.classList.add('fade');
+$('scount').textContent=`Step ${SI+1} of ${STEPS.length}`;document.querySelectorAll('.sn').forEach((b,k)=>{b.classList.toggle('on',k===SI);b.classList.toggle('done',k<SI)});$('sprev').disabled=SI===0;$('snext').disabled=SI===STEPS.length-1}
+function stepStop(){clearInterval(SPLAY);SPLAY=null;$('splay').textContent='▶ Play'}
+$('showsteps').onclick=async()=>{if(!SID)return;$('stepsmsg').textContent='Loading…';try{const j=await (await fetch('/steps/'+SID)).json();STEPS=j.steps||[];
+if(!STEPS.length){$('stepsmsg').textContent='No steps available for this document.';return}
+$('stepsmsg').textContent='';$('stepper').innerHTML=STEPS.map((s,k)=>`<button class="sn" title="${esc(s.title)}">${k+1}</button>`).join('');
+document.querySelectorAll('.sn').forEach((b,k)=>b.onclick=()=>{stepStop();stepGo(k)});$('stepui').hidden=false;$('showsteps').textContent='Reload steps';stepGo(0)}catch(e){$('stepsmsg').textContent='Failed: '+e.message}};
+$('sprev').onclick=()=>{stepStop();stepGo(SI-1)};$('snext').onclick=()=>{stepStop();stepGo(SI+1)};
+$('splay').onclick=()=>{if(SPLAY){stepStop();return}if(SI>=STEPS.length-1)stepGo(0);$('splay').textContent='❚❚ Pause';SPLAY=setInterval(()=>{if(SI>=STEPS.length-1){stepStop();return}stepGo(SI+1)},2200)};
+document.addEventListener('keydown',e=>{if(!$('v-steps').classList.contains('on')||!STEPS.length)return;if(e.key==='ArrowRight'){stepStop();stepGo(SI+1)}if(e.key==='ArrowLeft'){stepStop();stepGo(SI-1)}});
 </script></body></html>

@@ -13,8 +13,8 @@ def order_corners(pts):
     return np.array([pts[np.argmin(s)], pts[np.argmin(d)], pts[np.argmax(s)], pts[np.argmax(d)]], np.float32)  # TL TR BR BL
 
 
-def detect_page(img_bgr):
-    """Find the paper quadrilateral: bright, low-saturation, large connected region -> min-area rectangle."""
+def _detect_page_otsu(img_bgr):
+    """Old detector: bright, large connected region -> min-area rectangle (fails when the table is as bright as the paper)."""
     h, w = img_bgr.shape[:2]
     s = 600.0 / max(h, w)
     small = cv2.resize(img_bgr, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
@@ -41,6 +41,61 @@ def detect_page(img_bgr):
     return order_corners(quad / s)
 
 
+def _quad_from_mask(m, small_shape):
+    cnts, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not cnts:
+        return None
+    c = max(cnts, key=cv2.contourArea)
+    frac = cv2.contourArea(c) / float(small_shape[0] * small_shape[1])
+    if frac < 0.2 or frac > 0.9:   # >0.9: the paper already fills the frame (a scan), nothing to crop
+        return None
+    hull = cv2.convexHull(c)
+    rect = cv2.boxPoints(cv2.minAreaRect(hull))
+    # a true 4-corner fit follows perspective (a phone held at an angle); the min-area rectangle is the safe
+    # fallback for torn / curled / rounded edges where no clean quadrilateral exists
+    peri = cv2.arcLength(hull, True)
+    for eps in np.linspace(0.01, 0.06, 11):
+        a = cv2.approxPolyDP(hull, eps * peri, True)
+        if len(a) == 4:
+            quad = a.reshape(4, 2).astype(np.float32)
+            if cv2.contourArea(quad) > 0.93 * cv2.contourArea(hull) and cv2.isContourConvex(quad.astype(np.int32)):
+                return quad
+            break
+    return rect
+
+
+def detect_page(img_bgr, shrink=0.025):
+    """Find the sheet of paper in a photo (table, wood, desk around it) and return its 4 corners (TL TR BR BL),
+    or None when the page already fills the picture / nothing sensible is found.
+    GrabCut with colour models (seeded: centre = paper, border = background), so wood grain and shadows
+    do not need to be darker than the paper. The result is shrunk a little so no background strip survives."""
+    h, w = img_bgr.shape[:2]
+    s = 500.0 / max(h, w)
+    small = cv2.resize(img_bgr, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    sh, sw = small.shape[:2]
+    mask = np.full((sh, sw), cv2.GC_PR_BGD, np.uint8)
+    mask[int(.12 * sh):int(.88 * sh), int(.12 * sw):int(.88 * sw)] = cv2.GC_PR_FGD
+    mask[int(.35 * sh):int(.65 * sh), int(.35 * sw):int(.65 * sw)] = cv2.GC_FGD
+    b = max(2, int(.02 * min(sh, sw)))
+    mask[:b] = mask[-b:] = cv2.GC_BGD
+    mask[:, :b] = mask[:, -b:] = cv2.GC_BGD
+    try:
+        cv2.grabCut(small, mask, None, np.zeros((1, 65)), np.zeros((1, 65)), 5, cv2.GC_INIT_WITH_MASK)
+        m = ((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD)).astype(np.uint8) * 255
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((11, 11), np.uint8))
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+        quad = _quad_from_mask(m, small.shape)
+    except cv2.error:
+        quad = None
+    if quad is None:
+        return None
+    c = order_corners(quad)
+    centre = c.mean(0)
+    c = centre + (c - centre) * (1.0 - 2 * shrink)   # pull the corners inwards
+    return order_corners(c / s)
+
+
+
 def rectify(img_bgr, corners, out_w=None):
     tl, tr, br, bl = corners
     wd = max(np.linalg.norm(tr - tl), np.linalg.norm(br - bl))
@@ -52,6 +107,8 @@ def rectify(img_bgr, corners, out_w=None):
 
 def estimate_skew(gray, max_angle=15.0):
     """Projection-profile (discrete Radon) skew estimate: angle maximising row-sum variance of the ink map."""
+    h, w = gray.shape
+    gray = gray[int(.06 * h):int(.94 * h), int(.06 * w):int(.94 * w)]   # ignore the border: wood grain / edges bias the angle
     h, w = gray.shape
     s = 800.0 / max(h, w)
     g = cv2.resize(gray, None, fx=min(s, 1.0), fy=min(s, 1.0), interpolation=cv2.INTER_AREA)

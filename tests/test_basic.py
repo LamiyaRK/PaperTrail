@@ -54,6 +54,15 @@ def test_clean_ink_removes_rules_and_blobs():
     assert c[198, 122], "glyph touching a rule must survive"
 
 
+def test_split_columns():
+    ink = np.zeros((300, 600), bool)
+    ink[20:280:10, 20:270] = True
+    assert len(ocr.split_columns(ink)) == 1
+    ink[20:280:10, 330:580] = True
+    cols = ocr.split_columns(ink)
+    assert len(cols) == 2 and cols[0][1] < 330 <= cols[1][0] + 5
+
+
 if __name__ == "__main__":
     for k, v in list(globals().items()):
         if k.startswith("test_"):

@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+tessdata_best/
+data/
+.env
